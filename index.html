@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DARKFIT AI">
+<title>DARKFIT AI</title>
+<style>
+  :root {
+    --bg: #0b0c10; --card: #161821; --card-border: #252836;
+    --text-main: #f3f4f6; --text-sub: #9ca3af;
+    --accent: #00f5d4; --accent-secondary: #7b2cbf; --danger: #ff4d6d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+  body { background-color: var(--bg); color: var(--text-main); padding: env(safe-area-inset-top) 16px 90px 16px; max-width: 500px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 18px 0 12px 0; }
+  header h1 { font-size: 22px; font-weight: 700; }
+  header span { color: var(--accent); }
+  .btn-icon { background: var(--card); border: 1px solid var(--card-border); color: var(--text-main); padding: 8px 12px; border-radius: 12px; font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--card-border); border-radius: 20px; padding: 18px; margin-bottom: 16px; }
+  .card-title { font-size: 13px; color: var(--text-sub); margin-bottom: 12px; display: flex; justify-content: space-between; }
+  .cal-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .cal-big { font-size: 32px; font-weight: 800; }
+  .cal-big small { font-size: 14px; font-weight: 400; color: var(--text-sub); }
+  .progress-bg { width: 100%; height: 14px; background: #222533; border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-secondary), var(--accent)); transition: width 0.4s; }
+  .progress-fill.over { background: linear-gradient(90deg, #ff758f, var(--danger)); }
+  .macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; }
+  .macro-box { background: #1e212d; padding: 10px; border-radius: 14px; }
+  .macro-val { font-size: 17px; font-weight: 700; }
+  .macro-lbl { font-size: 11px; color: var(--text-sub); }
+  .deficit-banner { margin-top: 14px; padding: 12px; border-radius: 14px; background: rgba(0, 245, 212, 0.08); border: 1px solid rgba(0, 245, 212, 0.25); display: flex; justify-content: space-between; align-items: center; }
+  .deficit-banner.surplus { background: rgba(255, 77, 109, 0.1); border-color: rgba(255, 77, 109, 0.3); }
+  .deficit-num { font-size: 18px; font-weight: 700; color: var(--accent); }
+  .deficit-banner.surplus .deficit-num { color: var(--danger); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat-val { font-size: 20px; font-weight: 700; margin: 4px 0; }
+  .stat-sub { font-size: 11px; color: var(--text-sub); }
+  .edit-link { color: var(--accent); font-size: 12px; }
+  .ai-upload-btn { width: 100%; padding: 16px; border-radius: 16px; border: 1.5px dashed var(--accent); background: rgba(0, 245, 212, 0.05); color: var(--accent); font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+  .ai-advice-box { margin-top: 14px; padding: 14px; border-radius: 14px; background: #1e212d; font-size: 14px; line-height: 1.6; border-left: 3px solid var(--accent); }
+  .meal-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #252836; }
+  .meal-name { font-size: 15px; font-weight: 600; }
+  .meal-meta { font-size: 12px; color: var(--text-sub); }
+  .meal-cal { font-size: 16px; font-weight: 700; color: var(--accent); }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; padding: 20px; align-items: center; justify-content: center; }
+  .modal.active { display: flex; }
+  .modal-content { background: var(--card); border: 1px solid var(--card-border); border-radius: 22px; padding: 20px; width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto; }
+  .input-group { margin-bottom: 14px; }
+  .input-group label { display: block; font-size: 12px; color: var(--text-sub); margin-bottom: 6px; }
+  .input-group input { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--card-border); background: #0b0c10; color: var(--text-main); font-size: 15px; }
+  .btn-primary { width: 100%; padding: 14px; border-radius: 14px; border: none; background: linear-gradient(90deg, var(--accent-secondary), var(--accent)); color: #000; font-weight: 700; font-size: 15px; margin-top: 6px; }
+  .btn-secondary { width: 100%; padding: 12px; border-radius: 14px; border: 1px solid var(--card-border); background: transparent; color: var(--text-sub); font-size: 14px; margin-top: 8px; }
+  .loading { display: none; text-align: center; padding: 14px; color: var(--accent); font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>DARK<span>FIT</span> AI</h1>
+  <div>
+    <button class="btn-icon" onclick="resetToday()">新的一天</button>
+    <button class="btn-icon" onclick="openModal('settingsModal')">⚙️ 設定</button>
+  </div>
+</header>
+<div class="card">
+  <div class="card-title"><span>今日熱量與赤字追蹤</span><span id="dateDisplay"></span></div>
+  <div class="cal-header">
+    <div class="cal-big"><span id="eatenCal">0</span> <small>/ <span id="targetCal">1600</span> kcal</small></div>
+    <div style="font-size: 13px; color: var(--text-sub);">剩餘 <strong id="remainCal" style="color:var(--text-main)">1600</strong></div>
+  </div>
+  <div class="progress-bg"><div class="progress-fill" id="calProgress"></div></div>
+  <div class="macros">
+    <div class="macro-box"><div class="macro-val" style="color:#38bdf8"><span id="proVal">0</span>g</div><div class="macro-lbl">蛋白質 / <span id="proTarget">140</span>g</div></div>
+    <div class="macro-box"><div class="macro-val" style="color:#fbbf24"><span id="carbVal">0</span>g</div><div class="macro-lbl">碳水 / <span id="carbTarget">150</span>g</div></div>
+    <div class="macro-box"><div class="macro-val" style="color:#f472b6"><span id="fatVal">0</span>g</div><div class="macro-lbl">脂肪 / <span id="fatTarget">50</span>g</div></div>
+  </div>
+  <div class="deficit-banner" id="deficitBanner">
+    <div>
+      <div style="font-size: 12px; color: var(--text-sub);">今日預估熱量赤字 (含Zepp運動)</div>
+      <div style="font-size: 11px; color: var(--text-sub); margin-top:2px;">總消耗 <span id="totalBurn">2100</span> - 攝取 <span id="eatenCalSub">0</span></div>
+    </div>
+    <div class="deficit-num" id="deficitVal">赤字 2100 kcal</div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-title"><span>AI 飲食識圖 & 下一餐策略</span><span class="edit-link" onclick="openModal('manualMealModal')">+ 手動輸入</span></div>
+  <label class="ai-upload-btn">
+    <span>📸 拍攝餐點 或 上傳 Zepp 截圖</span>
+    <input type="file" accept="image/*" id="imageInput" style="display:none" onchange="analyzeImage(event)">
+  </label>
+  <div class="loading" id="aiLoading">⚡ AI 正在分析營養素與 Zepp 狀態...</div>
+  <div class="ai-advice-box" id="aiAdviceBox">💡 <strong>教練提示：</strong>拍下你的餐點，我會自動計算熱量與三大營養素，並根據你昨晚的睡眠與今日運動消耗，告訴你下一餐該增加或減少什麼！</div>
+</div>
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title"><span>體態目標</span><span class="edit-link" onclick="openModal('bodyModal')">更新</span></div>
+    <div class="stat-val"><span id="curWeight">60.0</span> <small style="font-size:13px">kg</small></div>
+    <div class="stat-sub">目標 <span id="goalWeight">53.0</span> kg (差 <span id="weightDiff">7.0</span>kg)</div>
+    <div class="stat-sub" style="margin-top:6px; color:var(--accent)">體脂率：<span id="bodyFat">25.0</span>%</div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span>Zepp 數據</span><span class="edit-link" onclick="openModal('zeppModal')">同步</span></div>
+    <div class="stat-val">🔥 <span id="zeppBurn">300</span> <small style="font-size:13px">kcal</small></div>
+    <div class="stat-sub">今日活動/運動消耗</div>
+    <div class="stat-sub" style="margin-top:6px; color:#a78bfa">💤 睡眠：<span id="zeppSleep">7.2</span> 小時</div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-title"><span>今日飲食紀錄</span></div>
+  <div id="mealList"><div style="text-align:center; color:var(--text-sub); font-size:13px; padding:12px;">尚未紀錄任何餐點</div></div>
+</div>
+<div class="modal" id="settingsModal"><div class="modal-content">
+  <h3 style="margin-bottom:16px">⚙️ 個人目標與 AI 設定</h3>
+  <div class="input-group"><label>Gemini API Key (啟用拍照分析必填)</label><input type="password" id="apiKeyInput" placeholder="貼上 AIzaSy... 開頭的金鑰"></div>
+  <div class="input-group"><label>基礎日常消耗 TDEE (不含運動，kcal)</label><input type="number" id="baseTdeeInput" value="1800"></div>
+  <div class="input-group"><label>每日目標攝取熱量 (kcal)</label><input type="number" id="targetCalInput" value="1600"></div>
+  <div class="grid-2">
+    <div class="input-group"><label>目標蛋白質 (g)</label><input type="number" id="proTargetInput" value="140"></div>
+    <div class="input-group"><label>目標碳水 (g)</label><input type="number" id="carbTargetInput" value="150"></div>
+  </div>
+  <div class="input-group"><label>目標脂肪 (g)</label><input type="number" id="fatTargetInput" value="50"></div>
+  <button class="btn-primary" onclick="saveSettings()">儲存設定</button>
+  <button class="btn-secondary" onclick="closeModal('settingsModal')">取消</button>
+</div></div>
+<div class="modal" id="bodyModal"><div class="modal-content">
+  <h3 style="margin-bottom:16px">⚖️ 更新體重與體脂</h3>
+  <div class="input-group"><label>目前體重 (kg)</label><input type="number" step="0.1" id="curWeightInput"></div>
+  <div class="input-group"><label>目標體重 (kg)</label><input type="number" step="0.1" id="goalWeightInput"></div>
+  <div class="input-group"><label>目前體脂率 (%)</label><input type="number" step="0.1" id="bodyFatInput"></div>
+  <button class="btn-primary" onclick="saveBody()">更新紀錄</button>
+  <button class="btn-secondary" onclick="closeModal('bodyModal')">取消</button>
+</div></div>
+<div class="modal" id="zeppModal"><div class="modal-content">
+  <h3 style="margin-bottom:16px">⌚ 輸入 Zepp 運動與睡眠</h3>
+  <div class="input-group"><label>今日運動/活動消耗熱量 (kcal)</label><input type="number" id="zeppBurnInput"></div>
+  <div class="input-group"><label>昨晚睡眠時數 (小時)</label><input type="number" step="0.1" id="zeppSleepInput"></div>
+  <button class="btn-primary" onclick="saveZepp()">更新數據</button>
+  <button class="btn-secondary" onclick="closeModal('zeppModal')">取消</button>
+</div></div>
+<div class="modal" id="manualMealModal"><div class="modal-content">
+  <h3 style="margin-bottom:16px">🍽️ 手動新增餐點</h3>
+  <div class="input-group"><label>餐點名稱</label><input type="text" id="mName" placeholder="例如：雞胸肉便當"></div>
+  <div class="input-group"><label>熱量 (kcal)</label><input type="number" id="mCal"></div>
+  <div class="grid-2">
+    <div class="input-group"><label>蛋白質 (g)</label><input type="number" id="mPro"></div>
+    <div class="input-group"><label>碳水 (g)</label><input type="number" id="mCarb"></div>
+  </div>
+  <div class="input-group"><label>脂肪 (g)</label><input type="number" id="mFat"></div>
+  <button class="btn-primary" onclick="addManualMeal()">加入今日紀錄</button>
+  <button class="btn-secondary" onclick="closeModal('manualMealModal')">取消</button>
+</div></div>
+<script>
+  let appData = JSON.parse(localStorage.getItem('darkFitData')) || {
+    apiKey: '', baseTdee: 1800, targetCal: 1600, proTarget: 140, carbTarget: 150, fatTarget: 50,
+    curWeight: 60.0, goalWeight: 53.0, bodyFat: 25.0, zeppBurn: 300, zeppSleep: 7.2, meals: [],
+    lastAdvice: '💡 <strong>教練提示：</strong>拍下你的餐點，我會自動計算熱量與三大營養素，並根據你昨晚的睡眠與今日運動消耗，告訴你下一餐該增加或減少什麼！'
+  };
+  function saveData() { localStorage.setItem('darkFitData', JSON.stringify(appData)); renderUI(); }
+  function renderUI() {
+    const today = new Date();
+    document.getElementById('dateDisplay').innerText = `${today.getMonth()+1}/${today.getDate()}`;
+    let totalCal = 0, totalPro = 0, totalCarb = 0, totalFat = 0;
+    appData.meals.forEach(m => { totalCal += Number(m.cal||0); totalPro += Number(m.pro||0); totalCarb += Number(m.carb||0); totalFat += Number(m.fat||0); });
+    document.getElementById('eatenCal').innerText = totalCal;
+    document.getElementById('eatenCalSub').innerText = totalCal;
+    document.getElementById('targetCal').innerText = appData.targetCal;
+    const remain = appData.targetCal - totalCal;
+    document.getElementById('remainCal').innerText = remain > 0 ? remain : 0;
+    const pct = Math.min((totalCal / appData.targetCal) * 100, 100);
+    const bar = document.getElementById('calProgress');
+    bar.style.width = pct + '%';
+    totalCal > appData.targetCal ? bar.classList.add('over') : bar.classList.remove('over');
+    document.getElementById('proVal').innerText = totalPro; document.getElementById('proTarget').innerText = appData.proTarget;
+    document.getElementById('carbVal').innerText = totalCarb; document.getElementById('carbTarget').innerText = appData.carbTarget;
+    document.getElementById('fatVal').innerText = totalFat; document.getElementById('fatTarget').innerText = appData.fatTarget;
+    const totalBurn = Number(appData.baseTdee) + Number(appData.zeppBurn);
+    const deficit = totalBurn - totalCal;
+    document.getElementById('totalBurn').innerText = totalBurn;
+    const defBanner = document.getElementById('deficitBanner');
+    const defVal = document.getElementById('deficitVal');
+    if (deficit >= 0) { defBanner.classList.remove('surplus'); defVal.innerText = `赤字 ${deficit} kcal`; }
+    else { defBanner.classList.add('surplus'); defVal.innerText = `盈餘 +${Math.abs(deficit)} kcal`; }
+    document.getElementById('curWeight').innerText = appData.curWeight;
+    document.getElementById('goalWeight').innerText = appData.goalWeight;
+    document.getElementById('weightDiff').innerText = Math.max(0, (appData.curWeight - appData.goalWeight).toFixed(1));
+    document.getElementById('bodyFat').innerText = appData.bodyFat;
+    document.getElementById('zeppBurn').innerText = appData.zeppBurn;
+    document.getElementById('zeppSleep').innerText = appData.zeppSleep;
+    document.getElementById('aiAdviceBox').innerHTML = appData.lastAdvice;
+    const listEl = document.getElementById('mealList');
+    if (appData.meals.length === 0) listEl.innerHTML = `<div style="text-align:center; color:var(--text-sub); font-size:13px; padding:12px;">尚未紀錄任何餐點</div>`;
+    else listEl.innerHTML = appData.meals.map((m, idx) => `<div class="meal-item"><div><div class="meal-name">${m.name}</div><div class="meal-meta">蛋白 ${m.pro}g · 碳水 ${m.carb}g · 脂肪 ${m.fat}g</div></div><div style="text-align:right"><div class="meal-cal">${m.cal} kcal</div><div style="font-size:11px; color:var(--danger); margin-top:2px" onclick="deleteMeal(${idx})">刪除</div></div></div>`).join('');
+  }
+  function openModal(id) {
+    if (id === 'settingsModal') {
+      document.getElementById('apiKeyInput').value = appData.apiKey; document.getElementById('baseTdeeInput').value = appData.baseTdee;
+      document.getElementById('targetCalInput').value = appData.targetCal; document.getElementById('proTargetInput').value = appData.proTarget;
+      document.getElementById('carbTargetInput').value = appData.carbTarget; document.getElementById('fatTargetInput').value = appData.fatTarget;
+    } else if (id === 'bodyModal') {
+      document.getElementById('curWeightInput').value = appData.curWeight; document.getElementById('goalWeightInput').value = appData.goalWeight; document.getElementById('bodyFatInput').value = appData.bodyFat;
+    } else if (id === 'zeppModal') {
+      document.getElementById('zeppBurnInput').value = appData.zeppBurn; document.getElementById('zeppSleepInput').value = appData.zeppSleep;
+    }
+    document.getElementById(id).classList.add('active');
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+  function saveSettings() {
+    appData.apiKey = document.getElementById('apiKeyInput').value.trim(); appData.baseTdee = Number(document.getElementById('baseTdeeInput').value);
+    appData.targetCal = Number(document.getElementById('targetCalInput').value); appData.proTarget = Number(document.getElementById('proTargetInput').value);
+    appData.carbTarget = Number(document.getElementById('carbTargetInput').value); appData.fatTarget = Number(document.getElementById('fatTargetInput').value);
+    saveData(); closeModal('settingsModal');
+  }
+  function saveBody() {
+    appData.curWeight = Number(document.getElementById('curWeightInput').value); appData.goalWeight = Number(document.getElementById('goalWeightInput').value);
+    appData.bodyFat = Number(document.getElementById('bodyFatInput').value); saveData(); closeModal('bodyModal');
+  }
+  function saveZepp() {
+    appData.zeppBurn = Number(document.getElementById('zeppBurnInput').value); appData.zeppSleep = Number(document.getElementById('zeppSleepInput').value);
+    saveData(); closeModal('zeppModal');
+  }
+  function addManualMeal() {
+    appData.meals.push({
+      name: document.getElementById('mName').value || '自訂餐點', cal: Number(document.getElementById('mCal').value || 0),
+      pro: Number(document.getElementById('mPro').value || 0), carb: Number(document.getElementById('mCarb').value || 0), fat: Number(document.getElementById('mFat').value || 0)
+    });
+    saveData(); closeModal('manualMealModal');
+  }
+  function deleteMeal(idx) { appData.meals.splice(idx, 1); saveData(); }
+  function resetToday() { if (confirm('確定要清空今日餐點與運動紀錄，開始新的一天嗎？')) { appData.meals = []; appData.zeppBurn = 0; saveData(); } }
+  async function analyzeImage(event) {
+    const file = event.target.files[0]; if (!file) return;
+    if (!appData.apiKey) { alert('請先點右上角「⚙️ 設定」填入你的免費 Gemini API Key！'); return; }
+    document.getElementById('aiLoading').style.display = 'block';
+    const reader = new FileReader();
+    reader.onload = async function() {
+      const base64Data = reader.result.split(',')[1];
+      let curCal = 0, curPro = 0, curCarb = 0, curFat = 0;
+      appData.meals.forEach(m => { curCal += m.cal; curPro += m.pro; curCarb += m.carb; curFat += m.fat; });
+      const prompt = `你是專業減脂教練。判斷圖片是「食物餐點」或「Zepp手錶截圖」。用戶目標熱量${appData.targetCal}kcal，已攝取${curCal}kcal(蛋白${curPro}g/碳水${curCarb}g/脂肪${curFat}g)，目標蛋白${appData.proTarget}g。基礎消耗${appData.baseTdee}kcal，今日運動${appData.zeppBurn}kcal，睡眠${appData.zeppSleep}小時。只回傳純JSON：食物回傳{"type":"food","name":"餐點名","cal":數字,"pro":數字,"carb":數字,"fat":數字,"advice":"結合睡眠運動與剩餘額度的下一餐增減建議(50字內)"}；Zepp截圖回傳{"type":"zepp","burn":運動熱量數字,"sleep":睡眠小時數字,"advice":"根據數據的今日飲食與赤字建議(50字內)"}`;
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${appData.apiKey}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type, data: base64Data } }] }] })
+        });
+        const data = await res.json();
+        const result = JSON.parse(data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim());
+        if (result.type === 'food') {
+          appData.meals.push({ name: result.name, cal: Math.round(result.cal), pro: Math.round(result.pro), carb: Math.round(result.carb), fat: Math.round(result.fat) });
+          appData.lastAdvice = `🍽️ <strong>已紀錄【${result.name}】</strong><br>💡 <strong>下一餐建議：</strong>${result.advice}`;
+        } else if (result.type === 'zepp') {
+          appData.zeppBurn = Number(result.burn); appData.zeppSleep = Number(result.sleep);
+          appData.lastAdvice = `⌚ <strong>已同步 Zepp 數據</strong><br>💡 <strong>教練分析：</strong>${result.advice}`;
+        }
+        saveData();
+      } catch (err) { alert('分析失敗，請檢查 API Key 或網路。'); }
+      finally { document.getElementById('aiLoading').style.display = 'none'; event.target.value = ''; }
+    };
+    reader.readAsDataURL(file);
+  }
+  renderUI();
+</script>
+</body>
+</html>
