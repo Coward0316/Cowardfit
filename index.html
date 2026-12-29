@@ -90,7 +90,7 @@
     <span>📸 拍攝餐點 或 上傳 Zepp 截圖</span>
     <input type="file" accept="image/*" id="imageInput" style="display:none" onchange="analyzeImage(event)">
   </label>
-  <div class="loading" id="aiLoading">⚡ AI 正在分析營養素與 Zepp 狀態...</div>
+  <div class="loading" id="aiLoading">⚡ 正在壓縮照片並讓 AI 分析營養素...</div>
   <div class="ai-advice-box" id="aiAdviceBox">💡 <strong>教練提示：</strong>拍下你的餐點，我會自動計算熱量與三大營養素，並根據你昨晚的睡眠與今日運動消耗，告訴你下一餐該增加或減少什麼！</div>
 </div>
 <div class="grid-2">
@@ -113,7 +113,7 @@
 </div>
 <div class="modal" id="settingsModal"><div class="modal-content">
   <h3 style="margin-bottom:16px">⚙️ 個人目標與 AI 設定</h3>
-  <div class="input-group"><label>Gemini API Key (啟用拍照分析必填)</label><input type="password" id="apiKeyInput" placeholder="貼上 AIzaSy... 開頭的金鑰"></div>
+  <div class="input-group"><label>Gemini API Key (啟用拍照分析必填)</label><input type="password" id="apiKeyInput" placeholder="貼上完整金鑰"></div>
   <div class="input-group"><label>基礎日常消耗 TDEE (不含運動，kcal)</label><input type="number" id="baseTdeeInput" value="1800"></div>
   <div class="input-group"><label>每日目標攝取熱量 (kcal)</label><input type="number" id="targetCalInput" value="1600"></div>
   <div class="grid-2">
@@ -229,45 +229,70 @@
   }
   function deleteMeal(idx) { appData.meals.splice(idx, 1); saveData(); }
   function resetToday() { if (confirm('確定要清空今日餐點與運動紀錄，開始新的一天嗎？')) { appData.meals = []; appData.zeppBurn = 0; saveData(); } }
+
+  // 自動壓縮 iPhone 高畫質照片成輕量 JPG
+  function compressImage(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const canvas = document.createElement('canvas');
+        const maxSide = 1024;
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        resolve(dataUrl.split(',')[1]);
+      };
+      img.onerror = () => reject(new Error('照片讀取失敗，請改選相簿裡的一般照片'));
+      img.src = url;
+    });
+  }
+
   async function analyzeImage(event) {
     const file = event.target.files[0]; if (!file) return;
-    if (!appData.apiKey) { alert('請先點右上角「⚙️ 設定」填入你的免費 Gemini API Key！'); return; }
+    if (!appData.apiKey) { alert('請先點右上角「⚙️ 設定」填入你的 Gemini API Key！'); return; }
     document.getElementById('aiLoading').style.display = 'block';
-    const reader = new FileReader();
-    reader.onload = async function() {
-      const base64Data = reader.result.split(',')[1];
+    try {
+      const base64Data = await compressImage(file);
       let curCal = 0, curPro = 0, curCarb = 0, curFat = 0;
       appData.meals.forEach(m => { curCal += m.cal; curPro += m.pro; curCarb += m.carb; curFat += m.fat; });
       const prompt = `你是專業減脂教練。判斷圖片是「食物餐點」或「Zepp手錶截圖」。用戶目標熱量${appData.targetCal}kcal，已攝取${curCal}kcal(蛋白${curPro}g/碳水${curCarb}g/脂肪${curFat}g)，目標蛋白${appData.proTarget}g。基礎消耗${appData.baseTdee}kcal，今日運動${appData.zeppBurn}kcal，睡眠${appData.zeppSleep}小時。只回傳純JSON：食物回傳{"type":"food","name":"餐點名","cal":數字,"pro":數字,"carb":數字,"fat":數字,"advice":"結合睡眠運動與剩餘額度的下一餐增減建議(50字內)"}；Zepp截圖回傳{"type":"zepp","burn":運動熱量數字,"sleep":睡眠小時數字,"advice":"根據數據的今日飲食與赤字建議(50字內)"}`;
-      try {
-        const res = await fetch(
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-  {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': appData.apiKey
-    },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type, data: base64Data } }] }]
-    })
-  }
-);
 
-        const data = await res.json();
-        const result = JSON.parse(data.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim());
-        if (result.type === 'food') {
-          appData.meals.push({ name: result.name, cal: Math.round(result.cal), pro: Math.round(result.pro), carb: Math.round(result.carb), fat: Math.round(result.fat) });
-          appData.lastAdvice = `🍽️ <strong>已紀錄【${result.name}】</strong><br>💡 <strong>下一餐建議：</strong>${result.advice}`;
-        } else if (result.type === 'zepp') {
-          appData.zeppBurn = Number(result.burn); appData.zeppSleep = Number(result.sleep);
-          appData.lastAdvice = `⌚ <strong>已同步 Zepp 數據</strong><br>💡 <strong>教練分析：</strong>${result.advice}`;
-        }
-        saveData();
-      } catch (err) { alert('分析失敗，請檢查 API Key 或網路。'); }
-      finally { document.getElementById('aiLoading').style.display = 'none'; event.target.value = ''; }
-    };
-    reader.readAsDataURL(file);
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': appData.apiKey },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Data } }] }] })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error ? `${data.error.code}: ${data.error.message}` : `HTTP ${res.status}`);
+      }
+      const rawText = data.candidates[0].content.parts[0].text;
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('AI 回傳格式異常');
+      const result = JSON.parse(jsonMatch[0]);
+
+      if (result.type === 'food') {
+        appData.meals.push({ name: result.name, cal: Math.round(result.cal), pro: Math.round(result.pro), carb: Math.round(result.carb), fat: Math.round(result.fat) });
+        appData.lastAdvice = `🍽️ <strong>已紀錄【${result.name}】</strong><br>💡 <strong>下一餐建議：</strong>${result.advice}`;
+      } else if (result.type === 'zepp') {
+        appData.zeppBurn = Number(result.burn); appData.zeppSleep = Number(result.sleep);
+        appData.lastAdvice = `⌚ <strong>已同步 Zepp 數據</strong><br>💡 <strong>教練分析：</strong>${result.advice}`;
+      }
+      saveData();
+    } catch (err) {
+      alert('分析失敗原因：\n' + err.message);
+    } finally {
+      document.getElementById('aiLoading').style.display = 'none';
+      event.target.value = '';
+    }
   }
   renderUI();
 </script>
