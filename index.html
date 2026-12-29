@@ -265,7 +265,7 @@
       appData.meals.forEach(m => { curCal += m.cal; curPro += m.pro; curCarb += m.carb; curFat += m.fat; });
       const prompt = `你是專業減脂教練。判斷圖片是「食物餐點」或「Zepp手錶截圖」。用戶目標熱量${appData.targetCal}kcal，已攝取${curCal}kcal(蛋白${curPro}g/碳水${curCarb}g/脂肪${curFat}g)，目標蛋白${appData.proTarget}g。基礎消耗${appData.baseTdee}kcal，今日運動${appData.zeppBurn}kcal，睡眠${appData.zeppSleep}小時。只回傳純JSON：食物回傳{"type":"food","name":"餐點名","cal":數字,"pro":數字,"carb":數字,"fat":數字,"advice":"結合睡眠運動與剩餘額度的下一餐增減建議(50字內)"}；Zepp截圖回傳{"type":"zepp","burn":運動熱量數字,"sleep":睡眠小時數字,"advice":"根據數據的今日飲食與赤字建議(50字內)"}`;
 
-      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': appData.apiKey },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Data } }] }] })
